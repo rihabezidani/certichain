@@ -19,10 +19,16 @@ COPY app.py .
 # 6. Copier le dossier des pages HTML
 COPY templates/ templates/
 
-# 7. Indiquer que l'application écoute sur le port 5000 (documentation pour qui lit l'image)
+# 7. Version affichée en bas de page (le pipeline y mettra l'identifiant du commit)
+#    ARG : valeur donnée au moment du docker build (--build-arg VERSION=...), "dev" par défaut
+#    ENV : la transforme en variable d'environnement que app.py lit avec os.getenv("APP_VERSION")
+ARG VERSION=dev
+ENV APP_VERSION=$VERSION
+
+# 8. Indiquer que l'application écoute sur le port 5000 (documentation pour qui lit l'image)
 EXPOSE 5000
 
-# 8. Commande lancée au démarrage du conteneur : démarrer Flask
+# 9. Commande lancée au démarrage du conteneur : démarrer Flask
 #    --host=0.0.0.0 : accepter les connexions venant de l'extérieur du conteneur (sinon inaccessible)
 #    --port=5000    : écouter sur le port 5000
 CMD ["flask", "--app", "app", "run", "--host=0.0.0.0", "--port=5000"]

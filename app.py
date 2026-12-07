@@ -1,5 +1,6 @@
 # --- Importations : les outils dont l'application a besoin ---
 import os                                  # lire les variables d'environnement (ex. REDIS_HOST)
+import socket                              # connaître le nom de la machine (le nom du Pod)
 from datetime import date, datetime        # obtenir l'année en cours, la date et l'heure
 
 import redis                               # bibliothèque pour parler à la base de données Redis
@@ -13,6 +14,12 @@ db = redis.Redis(                          # prépare la connexion à Redis
     decode_responses=True,                 # renvoyer du texte lisible au lieu d'octets bruts
     socket_connect_timeout=1,              # abandonner après 1 seconde si Redis ne répond pas
 )
+
+
+# --- Informations affichées en bas de chaque page ---
+@app.context_processor
+def infos():
+    return {"version": os.getenv("APP_VERSION", "dev"), "machine": socket.gethostname()}
 
 
 # --- Page d'accueil ---
@@ -46,6 +53,15 @@ def liste():
     identifiants = db.lrange("attestations", 0, -1)  # récupère tous les identifiants (le plus récent d'abord)
     attestations = [db.hgetall(f"attestation:{i}") for i in identifiants]  # lit le détail de chacune
     return render_template("attestations.html", attestations=attestations)  # les affiche dans la page
+
+
+# --- Vérifier une attestation (page publique) ---
+@app.route("/verifier/<identifiant>")      # adresse : http://localhost:5000/verifier/CC-2026-0001
+def verifier(identifiant):
+    attestation = db.hgetall(f"attestation:{identifiant}")  # cherche l'attestation dans Redis ({} si absente)
+    if not attestation:                                      # rien trouvé
+        return render_template("verifier.html", identifiant=identifiant, attestation=None), 404
+    return render_template("verifier.html", identifiant=identifiant, attestation=attestation)
 
 
 # --- Contrôle de santé (servira à Kubernetes au TP 2) ---
