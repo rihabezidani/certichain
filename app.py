@@ -8,6 +8,7 @@ from flask import Flask, redirect, render_template, request, url_for  # les outi
 
 # --- Création de l'application et connexion à Redis ---
 app = Flask(__name__)                      # crée l'application web Flask
+# [MVC] MODÈLE : la connexion à Redis et tous les appels db.* (incr, hset, lpush, lrange, hgetall)
 db = redis.Redis(                          # prépare la connexion à Redis
     host=os.getenv("REDIS_HOST", "localhost"),  # adresse de Redis : la variable REDIS_HOST, sinon "localhost"
     port=6379,                             # port standard de Redis
@@ -21,6 +22,9 @@ db = redis.Redis(                          # prépare la connexion à Redis
 def infos():
     return {"version": os.getenv("APP_VERSION", "dev"), "machine": socket.gethostname()}
 
+
+# [MVC] CONTRÔLEUR : chaque fonction sous @app.route reçoit une requête et décide quoi faire
+# [MVC] VUE : render_template remplit un fichier de templates/ et renvoie la page HTML
 
 # --- Page d'accueil ---
 @app.route("/")                            # adresse : http://localhost:5000/
