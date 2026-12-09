@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: web
-          image: certichain-web:local    # image construite sur le PC et chargée dans kind (4.1)
+          image: rihabezidani/certichain-web:613b0168f79baa0b71ff675cd159b61418977f37    # image construite sur le PC et chargée dans kind (4.1)
           imagePullPolicy: IfNotPresent  # ne pas la chercher sur Docker Hub : elle est déjà dans le cluster
           ports:
             - containerPort: 5000
