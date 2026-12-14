@@ -29,6 +29,5 @@ ENV APP_VERSION=$VERSION
 EXPOSE 5000
 
 # 8. Commande lancée au démarrage du conteneur : démarrer Flask
-#    --host=0.0.0.0 : accepter les connexions venant de l'extérieur du conteneur (sinon inaccessible)
-#    --port=5000    : écouter sur le port 5000
-CMD ["flask", "--app", "app", "run", "--host=0.0.0.0", "--port=5000"]
+#    --debug : mode développement (rechargement automatique et page d'erreur détaillée)
+CMD ["flask", "--app", "app", "run", "--host=0.0.0.0", "--port=5000", "--debug"]

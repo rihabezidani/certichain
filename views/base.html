@@ -4,7 +4,7 @@
 <head>                          <!-- en-tête : informations sur la page, invisibles à l'écran -->
   <meta charset="utf-8">        <!-- encodage UTF-8 : affiche correctement les accents (é, è, à) -->
   <meta name="viewport" content="width=device-width, initial-scale=1">  <!-- s'adapte aux écrans de téléphone -->
-  <title>CertiChain</title>     <!-- titre affiché dans l'onglet du nacode views\attestations.htmlcode views\attestations.htmlvigateur -->
+  <title>CertiChain</title>     <!-- titre affiché dans l'onglet du navigateur -->
   <style>                       /* début du style (CSS) : l'apparence de la page */
     :root { --bleu: #1d4ed8; --marine: #0b1f3a; --fond: #eef3fb; --ligne: #dbe4f0; --texte: #1e293b; --gris: #64748b; }  /* les couleurs, définies une seule fois */
     * { box-sizing: border-box; }                                   /* les tailles incluent les bordures */
@@ -49,6 +49,6 @@
   <main><div class="carte">     <!-- le contenu de la page, dans une carte blanche -->
   {% block contenu %}{% endblock %}  <!-- emplacement réservé : chaque page y place son propre contenu -->
   </div></main>
-  <footer><small>CertiChain {{ version[:7] }} · servi par {{ machine }} · architecture MVC</small></footer>  <!-- version, nom du Pod, architecture -->
+  <footer><small>CertiChain {{ version[:7] }} · servi par {{ machine }} · architecture MVC · <a href="{{ url_for('admin.tableau') }}">Administration</a></small></footer>  <!-- version, nom du Pod, architecture, lien admin -->
 </body>                         <!-- fin du corps -->
 </html>                         <!-- fin de la page -->
