@@ -4,3 +4,4 @@ __pycache__/
 .env
 .terraform/
 *.tfstate*
+.env
