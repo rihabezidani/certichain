@@ -1,4 +1,4 @@
-{# admin.html : le tableau de bord de l'administrateur #}
+{# admin.html : le tableau de bord de l'administrateur (version corrigée) #}
 {% extends "base.html" %}
 {% block contenu %}
 <h2>Administration ({{ attestations|length }} attestations)</h2>
@@ -8,9 +8,14 @@
   {% for a in attestations %}
   <tr>
     <td>{{ a.identifiant }}</td>
-    <td>{{ a.nom|safe }}</td>                                          {# le nom de l'apprenant #}
+    <td>{{ a.nom }}</td>                                               {# faille 1 : plus de filtre safe, Jinja échappe le texte #}
     <td>{{ a.formation }}</td>
-    <td><a href="{{ url_for('admin.supprimer', identifiant=a.identifiant) }}">Supprimer</a></td>
+    <td>
+      <form method="post" action="{{ url_for('admin.supprimer', identifiant=a.identifiant) }}">  {# faille 2 : un formulaire POST #}
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">                      {# faille 6 : jeton anti-CSRF #}
+        <button type="submit">Supprimer</button>
+      </form>
+    </td>
   </tr>
   {% endfor %}
 </table>
