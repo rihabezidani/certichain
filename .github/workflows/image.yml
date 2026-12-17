@@ -21,8 +21,14 @@ jobs:
         with:
           persist-credentials: false   # ne pas laisser le jeton GitHub sur la machine
 
+      # La règle exclue est faite pour Django ; CertiChain utilise Flask-WTF (faux positif)
       - name: Semgrep (code et configuration)
-        run: pipx run semgrep==1.189.0 scan --config auto --error --exclude rapports
+        run: >
+          pipx run semgrep==1.189.0 scan
+          --config auto
+          --error
+          --exclude rapports
+          --exclude-rule python.django.security.django-no-csrf-token.django-no-csrf-token
 
       - name: Bandit (code Python)
         run: pipx run bandit==1.9.4 -r . -x ./rapports

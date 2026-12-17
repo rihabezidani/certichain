@@ -103,13 +103,13 @@ Restent pour le TP 4 : conteneur en root, sécurité des Pods Kubernetes, éping
 
 ## Partie 0 – Les alertes Semgrep de départ
 
-| Cible      | Fichiers                     | Alertes | Problème                             | Corrigé en |
-|------------|------------------------------|---------|--------------------------------------|------------|
-| Conteneur  | Dockerfile                   | ?       | Le conteneur tourne en root          | Partie 1   |
-| Kubernetes | k8s/redis.yaml, k8s/web.yaml | ?       | Pods sans securityContext            | Partie 4   |
-| Pipeline   | .github/workflows/image.yml  | ?       | Actions GitHub non épinglées par SHA | Partie 5   |
-| **Total**  |                              | **12**  |                                      |            |
-
+| Cible      | Fichiers                     | Alertes | Problème                                    | Corrigé en |
+|------------|------------------------------|---------|---------------------------------------------|------------|
+| Conteneur  | Dockerfile                   | 1       | Le conteneur tourne en root                 | Partie 1   |
+| Kubernetes | k8s/redis.yaml, k8s/web.yaml | 4       | Pods sans securityContext                   | Partie 4   |
+| Pipeline   | .github/workflows/image.yml  | 4       | Actions GitHub non épinglées par SHA        | Partie 5   |
+| Formulaires | views/ (3 pages HTML)       | 3       | Faux positif : règle Django, projet Flask   | Partie 5   |
+| **Total**  |                              | **12**  |                                             |            |
 Outil : Semgrep. Rapport complet : rapports/semgrep-tp4-avant.txt
 
 ## Partie 1 – Un conteneur sans root
