@@ -1,7 +1,7 @@
 # Dockerfile : la « recette » qui fabrique l'image de CertiChain
 
 # 1. Image de départ : Python 3.12 officiel, version « slim » (allégée, donc plus petite)
-FROM python:3.12-slim
+FROM python:3.13-slim
 
 # 2. TP 4 : installer les correctifs de sécurité de Debian, puis effacer les listes de paquets
 RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
