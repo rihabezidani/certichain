@@ -70,10 +70,16 @@ jobs:
         run: |
           pip install -r requirements.txt -r requirements-dev.txt
           python -m pytest --cov=. --cov-report=xml
-      - name: Analyse SonarQube Cloud (attend la quality gate)
+      - name: Analyse SonarQube Cloud (attend la quality gate sur main)
         uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        with:
+          # Plan Free : SonarQube ne donne le verdict (quality gate) que pour la branche main.
+          # Sur main, le job attend le verdict et s'arrête s'il est rouge, juste avant la publication.
+          # Sur les autres branches, l'analyse est envoyée, sans attendre de verdict.
+          args: >
+            -Dsonar.qualitygate.wait=${{ github.ref == 'refs/heads/main' }}
 
   # ---------------------------------------------------------------- 4. IMAGE + TRIVY (1 à 2 min)
   image:
