@@ -43,11 +43,13 @@ jobs:
       - name: Installer les outils de sécurité
         run: pip install semgrep==1.190.0 bandit==1.9.4 pip-audit==2.10.1
       - name: Semgrep (SAST, code et configuration) - bloque à la moindre alerte
+        # --config auto : les règles du catalogue Semgrep (elles changent avec le temps)
+        # --config .semgrep/ : nos règles maison, versionnées dans le dépôt (ex. le filtre |safe)
         # --exclude rapports et tests : on analyse le code de l'application, pas les rapports générés (comme au TP 4)
         # --exclude-rule django-no-csrf-token : règle écrite pour Django ({% csrf_token %}). CertiChain est en Flask :
         #   le jeton CSRF vient de Flask-WTF ({{ csrf_token() }}), et le test 5 prouve qu'un POST sans jeton est refusé (400).
         run: >
-          semgrep scan --config auto --error
+          semgrep scan --config auto --config .semgrep/ --error
           --exclude rapports --exclude tests
           --exclude-rule python.django.security.django-no-csrf-token.django-no-csrf-token
       - name: Bandit (SAST, Python) - comme au TP 4, + les tests (assert y est normal)
