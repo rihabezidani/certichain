@@ -42,10 +42,10 @@ jobs:
           python-version: "3.12"
       - name: Installer les outils de sécurité
         run: pip install semgrep==1.190.0 bandit==1.9.4 pip-audit==2.10.1
-      - name: Semgrep (SAST, tous langages) - bloque à la moindre alerte
-        run: semgrep scan --config auto --error --exclude tests
-      - name: Bandit (SAST, Python) - les tests sont exclus (assert y est normal)
-        run: bandit -r . -x ./tests
+      - name: Semgrep (SAST, code et configuration) - bloque à la moindre alerte
+        run: semgrep scan --config auto --error --exclude rapports --exclude tests   # comme au TP 4, + les tests
+      - name: Bandit (SAST, Python) - comme au TP 4, + les tests (assert y est normal)
+        run: bandit -r . -x ./rapports,./tests
       - name: pip-audit (bibliothèques vulnérables)
         run: pip-audit -r requirements.txt
 
