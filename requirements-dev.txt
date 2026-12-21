@@ -1,0 +1,4 @@
+# requirements-dev.txt : les outils de test (jamais installés dans l'image de production)
+pytest==9.2.0             # lance les tests automatiques
+pytest-cov==7.1.0         # mesure la couverture du code par les tests (lue par SonarQube, partie 3)
+fakeredis==2.41.0         # un faux Redis en mémoire : les tests n'ont pas besoin d'un vrai Redis
