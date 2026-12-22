@@ -228,3 +228,26 @@ Dependabot surveille l'image de base, et Trivy bloquera la publication
 dès qu'un correctif existera pour l'une d'elles.
 
 SBOM : rapports/sbom.json (format CycloneDX)
+
+## TP 5 (v3.1) : pipeline complet et supervision
+
+### Les 6 jobs du pipeline (du moins cher au plus cher)
+| Ordre | Job | Outils | Bloquant ? |
+|---|---|---|---|
+| 1 | tests | pytest (6 tests) | oui |
+| 2 | securite | Semgrep (+ règle maison), Bandit, pip-audit | oui |
+| 3 | qualite | SonarQube Cloud | oui sur main (quality gate) |
+| 4 | image | docker build, Trivy (HIGH/CRITICAL), SBOM | oui |
+| 5 | dast | ZAP baseline sur le conteneur | non (rapport) |
+| 6 | publication | Docker Hub, seulement sur main | – |
+
+### Test du garde-fou (partie 4)
+La faille XSS du TP 3 (`|safe` dans `views/admin.html`, ligne 11) a été bloquée par **Semgrep**,
+règle maison `certichain-jinja-filtre-safe`. Le job securite est rouge, aucune image n'est construite ni publiée.
+pip-audit et Trivy ne pouvaient pas la voir : ils analysent les bibliothèques et l'image, pas notre code.
+
+### Supervision
+- Métriques : `attestations_emises_total`, `verifications_total{resultat="authentique|inconnue"}` sur `/metrics`.
+- Tableau de bord Grafana « CertiChain » : attestations émises, vérifications par résultat, Pods web prêts, redémarrages de Pods.
+- Alerte `VerificationsInconnuesEnRafale` : plus de 20 vérifications inconnues en 5 minutes, pendant 1 minute.
+  Testée avec une rafale de 30 fausses vérifications : Pending, puis Firing (valeur environ 31).
