@@ -1,92 +1,180 @@
-# image.yml : vérifier la sécurité, puis construire et publier l'image
-name: Image Docker
+# .github/workflows/image.yml : le pipeline DevSecOps complet de CertiChain (TP 5, v3.1)
+# Ordre : du moins cher au plus cher. Si une étape échoue, les suivantes ne tournent pas.
+#   1 tests -> 2 securite -> 3 qualite -> 4 image -> 5 dast -> 6 publication (main seulement)
+# Règle du TP 4 : chaque action est épinglée par son SHA (le commentaire donne la version lisible).
+name: Pipeline DevSecOps
 
 on:
   push:
-    branches: ["**"]               # à chaque push, sur toutes les branches
+    branches: ["**"]          # toutes les branches : feature/..., essai/..., main
+  pull_request:
+    branches: [main]          # et chaque Pull Request vers main
 
-# TP 4 : par défaut, le pipeline peut seulement LIRE le code, rien d'autre
 permissions:
-  contents: read
+  contents: read              # moindre privilège : le pipeline lit le dépôt, sans plus
+
+env:
+  IMAGE_LOCALE: certichain-web:ci   # nom de l'image pendant le pipeline
 
 jobs:
-  # ---------------------------------------------------------------
-  # Job 1 : la quality gate. Une seule étape rouge, et tout s'arrête.
-  # ---------------------------------------------------------------
+
+  # ---------------------------------------------------------------- 1. TESTS (30 s)
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Installer les dépendances
+        run: pip install -r requirements.txt -r requirements-dev.txt
+      - name: Lancer pytest
+        run: python -m pytest -v
+
+  # ---------------------------------------------------------------- 2. SECURITE (1 min)
   securite:
+    needs: tests
     runs-on: ubuntu-latest
     steps:
-      - name: Récupérer le code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          persist-credentials: false   # ne pas laisser le jeton GitHub sur la machine
-
-      # La règle exclue est faite pour Django ; CertiChain utilise Flask-WTF (faux positif)
-      - name: Semgrep (code et configuration)
+          python-version: "3.12"
+      - name: Installer les outils de sécurité
+        run: pip install semgrep==1.190.0 bandit==1.9.4 pip-audit==2.10.1
+      - name: Semgrep (SAST, code et configuration) - bloque à la moindre alerte
+        # --config auto : les règles du catalogue Semgrep (elles changent avec le temps)
+        # --config .semgrep/ : nos règles maison, versionnées dans le dépôt (ex. le filtre |safe)
+        # --exclude rapports et tests : on analyse le code de l'application, pas les rapports générés (comme au TP 4)
+        # --exclude-rule django-no-csrf-token : règle écrite pour Django ({% csrf_token %}). CertiChain est en Flask :
+        #   le jeton CSRF vient de Flask-WTF ({{ csrf_token() }}), et le test 5 prouve qu'un POST sans jeton est refusé (400).
         run: >
-          pipx run semgrep==1.189.0 scan
-          --config auto
-          --error
-          --exclude rapports
+          semgrep scan --config auto --config .semgrep/ --error
+          --exclude rapports --exclude tests
           --exclude-rule python.django.security.django-no-csrf-token.django-no-csrf-token
+      - name: Bandit (SAST, Python) - comme au TP 4, + les tests (assert y est normal)
+        run: bandit -r . -x ./rapports,./tests
+      - name: pip-audit (bibliothèques vulnérables)
+        run: pip-audit -r requirements.txt
 
-      - name: Bandit (code Python)
-        run: pipx run bandit==1.9.4 -r . -x ./rapports
-
-      - name: pip-audit (dépendances Python)
-        run: pipx run pip-audit==2.10.1 -r requirements.txt
-
-      - name: Construire l'image à analyser
-        run: docker build -t certichain-web:test .
-
-      - name: Trivy (image)
-        run: >
-          docker run --rm
-          -v /var/run/docker.sock:/var/run/docker.sock
-          aquasec/trivy:0.76.2 image
-          --scanners vuln
-          --severity HIGH,CRITICAL
-          --ignore-unfixed
-          --exit-code 1
-          certichain-web:test
-
-  # ---------------------------------------------------------------
-  # Job 2 : construire l'image, et la publier seulement depuis main
-  # ---------------------------------------------------------------
-  image:
-    needs: securite                # ne démarre que si le job securite est vert
+  # ---------------------------------------------------------------- 3. QUALITE (1 min)
+  qualite:
+    needs: securite
     runs-on: ubuntu-latest
     steps:
-      - name: Récupérer le code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          persist-credentials: false
+          fetch-depth: 0      # tout l'historique : SonarQube repère le « nouveau code »
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Mesurer la couverture des tests (coverage.xml pour SonarQube)
+        run: |
+          pip install -r requirements.txt -r requirements-dev.txt
+          python -m pytest --cov=. --cov-report=xml
+      - name: Analyse SonarQube Cloud (attend la quality gate sur main)
+        uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        with:
+          # Plan Free : SonarQube ne donne le verdict (quality gate) que pour la branche main.
+          # Sur main, le job attend le verdict et s'arrête s'il est rouge, juste avant la publication.
+          # Sur les autres branches, l'analyse est envoyée, sans attendre de verdict.
+          args: >
+            -Dsonar.qualitygate.wait=${{ github.ref == 'refs/heads/main' }}
 
-      - name: Se connecter à Docker Hub
-        if: github.ref == 'refs/heads/main'
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+  # ---------------------------------------------------------------- 4. IMAGE + TRIVY (1 à 2 min)
+  image:
+    needs: qualite
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Construire l'image
+        run: docker build --build-arg VERSION=${{ github.sha }} -t $IMAGE_LOCALE .
+      - name: Trivy - bloque si une faille HIGH ou CRITICAL corrigeable est trouvée
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # v0.35.0 (version saine, voir mars 2026)
         with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}   # lus dans les secrets du dépôt
+          image-ref: ${{ env.IMAGE_LOCALE }}
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+      - name: SBOM (liste de tout ce que contient l'image, format CycloneDX)
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # v0.35.0
+        with:
+          image-ref: ${{ env.IMAGE_LOCALE }}
+          format: cyclonedx
+          output: sbom.json
+      - name: Enregistrer l'image pour les jobs suivants
+        run: docker save $IMAGE_LOCALE | gzip > image.tar.gz
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image
+          path: image.tar.gz
+          retention-days: 1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom
+          path: sbom.json
+
+  # ---------------------------------------------------------------- 5. DAST : ZAP (2 min)
+  dast:
+    needs: image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: image
+      - name: Charger l'image construite par le job précédent
+        run: gunzip -c image.tar.gz | docker load
+      - name: Lancer Redis et CertiChain (secrets jetables, générés pour ce test)
+        run: |
+          docker network create certichain
+          docker run -d --name redis --network certichain redis:7-alpine
+          docker run -d --name web --network certichain -p 5000:5000 \
+            -e REDIS_HOST=redis \
+            -e SECRET_KEY="$(openssl rand -hex 32)" \
+            -e ADMIN_PASSWORD="$(openssl rand -hex 16)" \
+            $IMAGE_LOCALE
+      - name: Attendre que l'application réponde
+        run: |
+          for i in $(seq 1 30); do
+            curl -fs http://localhost:5000/health && exit 0
+            sleep 2
+          done
+          docker logs web
+          exit 1
+      - name: ZAP baseline sur le conteneur
+        run: |
+          mkdir -p zap && chmod 777 zap
+          docker run --rm --network host -v "$PWD/zap:/zap/wrk:rw" zaproxy/zap-stable:2.17.1 \
+            zap-baseline.py -t http://localhost:5000 -r rapport-zap.html -I
+      - name: Garder le rapport ZAP (téléchargeable depuis la page du pipeline)
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rapport-zap
+          path: zap/rapport-zap.html
+
+  # ---------------------------------------------------------------- 6. PUBLICATION (30 s, main seulement)
+  publication:
+    needs: dast
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: image
+      - name: Charger l'image (celle qui a passé tous les contrôles, pas une nouvelle)
+        run: gunzip -c image.tar.gz | docker load
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
-
-      - name: Préparer la construction
-        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-
-      - name: Construire l'image sans la publier (branches de travail)
-        if: github.ref != 'refs/heads/main'
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: .
-          push: false
-          tags: certichain-web:verification
-
-      - name: Construire et publier l'image (main)
-        if: github.ref == 'refs/heads/main'
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: .
-          push: true
-          build-args: VERSION=${{ github.sha }}         # le pied de page affichera le commit
-          tags: |
-            ${{ secrets.DOCKERHUB_USERNAME }}/certichain-web:${{ github.sha }}
-            ${{ secrets.DOCKERHUB_USERNAME }}/certichain-web:latest
+      - name: Étiqueter et envoyer sur Docker Hub
+        env:
+          DEPOT: ${{ secrets.DOCKERHUB_USERNAME }}/certichain-web   # même dépôt Docker Hub qu'au TP 4
+        run: |
+          docker tag $IMAGE_LOCALE $DEPOT:${{ github.sha }}
+          docker tag $IMAGE_LOCALE $DEPOT:latest
+          docker push $DEPOT:${{ github.sha }}
+          docker push $DEPOT:latest

@@ -18,7 +18,7 @@ spec:
       automountServiceAccountToken: false   # TP 4 : l'application n'a pas besoin de parler à Kubernetes
       containers:
         - name: web
-          image: certichain-web:v3.0        # TP 4 : l'image non-root construite sur le PC
+          image: certichain-web:v3.1        # TP 5 : la version avec /metrics (TP 4 : v3.0)
           imagePullPolicy: IfNotPresent     # utiliser l'image locale
           ports:
             - containerPort: 5000
@@ -70,9 +70,12 @@ apiVersion: v1
 kind: Service
 metadata:
   name: web
+  labels:
+    app: web                         # TP 5 : l'étiquette que le ServiceMonitor recherche
 spec:
   selector:
     app: web
   ports:
-    - port: 5000                     # port du Service
+    - name: http                     # TP 5 : un port nommé, plus clair pour Prometheus
+      port: 5000                     # port du Service
       targetPort: 5000               # port de Gunicorn dans le conteneur

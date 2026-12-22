@@ -1,0 +1,21 @@
+# k8s/alerte.yaml : la règle d'alerte anti-fraude, lue par Prometheus
+# Un fraudeur qui essaie des identifiants au hasard provoque beaucoup de vérifications « inconnue » d'un coup
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: certichain-alertes
+  labels:
+    release: supervision        # sans cette étiquette, Prometheus (installé sous le nom « supervision ») l'ignore
+spec:
+  groups:
+    - name: certichain.fraude
+      rules:
+        - alert: VerificationsInconnuesEnRafale
+          # plus de 20 vérifications d'identifiants inconnus en 5 minutes (les 3 Pods additionnés)...
+          expr: sum(increase(verifications_total{resultat="inconnue"}[5m])) > 20
+          for: 1m                  # ... pendant au moins 1 minute
+          labels:
+            severity: warning
+          annotations:
+            summary: "Possible fraude : rafale de vérifications d'attestations inconnues"
+            description: "{{ $value | printf \"%.0f\" }} vérifications d'identifiants inconnus en 5 minutes sur CertiChain."

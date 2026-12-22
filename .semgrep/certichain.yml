@@ -1,0 +1,17 @@
+# .semgrep/certichain.yml : nos règles Semgrep « maison » pour CertiChain
+# Elles s'ajoutent aux règles téléchargées par --config auto, qui peuvent changer d'un jour à l'autre.
+# Une règle maison est versionnée dans le dépôt : le garde-fou reste le même d'un run à l'autre.
+rules:
+  - id: certichain-jinja-filtre-safe
+    languages: [generic]
+    paths:
+      include:
+        - "views/**/*.html"
+    pattern-regex: '\|\s*safe\b'
+    message: >-
+      Filtre |safe dans un gabarit Jinja : le texte n'est plus échappé, un nom contenant
+      <script> serait exécuté dans le navigateur (faille XSS 1 du TP 3). Retirez |safe.
+    severity: ERROR
+    metadata:
+      category: security
+      cwe: "CWE-79: Improper Neutralization of Input During Web Page Generation (XSS)"
