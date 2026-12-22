@@ -72,3 +72,12 @@ def test_formulaire_sans_jeton_refuse(client):
         "nom": "Pirate", "formation": "X", "date_fin": "2026-12-18", "mention": "Bien",
     })
     assert reponse.status_code == 400
+
+
+# 6. (TP 5, partie 5) /metrics répond et publie le compteur des émissions
+def test_metrics_publie_les_compteurs(client):
+    reponse = client.get("/metrics")
+    texte = reponse.get_data(as_text=True)
+    assert reponse.status_code == 200
+    assert "attestations_emises_total" in texte
+    assert 'verifications_total{resultat="inconnue"}' in texte
