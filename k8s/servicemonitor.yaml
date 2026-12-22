@@ -1,0 +1,19 @@
+# k8s/servicemonitor.yaml : dit à Prometheus « lis /metrics de CertiChain toutes les 15 secondes »
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: certichain-web
+  namespace: staging
+  labels:
+    release: supervision        # sans cette étiquette, Prometheus (installé sous le nom « supervision ») l'ignore
+spec:
+  selector:
+    matchLabels:
+      app: web                  # l'étiquette du Service web
+  namespaceSelector:
+    matchNames:
+      - staging
+  endpoints:
+    - targetPort: 5000          # le port de Gunicorn dans le conteneur
+      path: /metrics
+      interval: 15s
