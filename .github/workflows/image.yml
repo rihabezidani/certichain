@@ -1,4 +1,4 @@
-# .github/workflows/image.yml : le pipeline DevSecOps complet de CertiChain (TP 5, v3.1)
+# .github/workflows/image.yml : le pipeline DevSecOps complet de CertiChain (TP 5, puis TP 6 : digest)
 # Ordre : du moins cher au plus cher. Si une étape échoue, les suivantes ne tournent pas.
 #   1 tests -> 2 securite -> 3 qualite -> 4 image -> 5 dast -> 6 publication (main seulement)
 # Règle du TP 4 : chaque action est épinglée par son SHA (le commentaire donne la version lisible).
@@ -174,7 +174,21 @@ jobs:
         env:
           DEPOT: ${{ secrets.DOCKERHUB_USERNAME }}/certichain-web   # même dépôt Docker Hub qu'au TP 4
         run: |
+          set -o pipefail            # un envoi raté arrête le job, même suivi de « | tee »
           docker tag $IMAGE_LOCALE $DEPOT:${{ github.sha }}
           docker tag $IMAGE_LOCALE $DEPOT:latest
-          docker push $DEPOT:${{ github.sha }}
+          docker push $DEPOT:${{ github.sha }} | tee envoi.txt
           docker push $DEPOT:latest
+      # TP 6 : le digest est l'empreinte exacte de l'image ; Docker Hub le renvoie à la fin de l'envoi
+      - name: Écrire le digest dans le résumé du pipeline
+        run: |
+          DIGEST=$(grep -oE 'digest: sha256:[0-9a-f]{64}' envoi.txt | tail -n 1 | cut -d ' ' -f 2)
+          test -n "$DIGEST"          # pas de digest = le job échoue
+          {
+            echo "## Image publiée"
+            echo ""
+            echo "| Élément | Valeur |"
+            echo "| --- | --- |"
+            echo "| Commit | \`${GITHUB_SHA}\` |"
+            echo "| Digest | \`${DIGEST}\` |"
+          } >> "$GITHUB_STEP_SUMMARY"

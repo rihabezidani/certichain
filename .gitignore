@@ -4,4 +4,7 @@ __pycache__/
 .env
 .terraform/
 *.tfstate*
-.env
+# TP 6 : Hardhat (bibliothèques téléchargées et fichiers recréés à chaque compilation)
+node_modules/
+blockchain/artifacts/
+blockchain/cache/

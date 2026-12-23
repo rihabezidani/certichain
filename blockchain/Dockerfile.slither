@@ -1,0 +1,14 @@
+# blockchain/Dockerfile.slither : une petite image avec Slither et le compilateur Solidity
+FROM python:3.12-slim
+
+# Slither (l'analyseur) et solc-select (qui installe le compilateur), en versions exactes
+RUN pip install --no-cache-dir slither-analyzer==0.11.6 solc-select==1.2.0
+
+# Utilisateur sans droits
+RUN useradd --create-home --uid 1000 analyste
+USER analyste
+
+# Le compilateur Solidity, même version que dans hardhat.config.js
+RUN solc-select install 0.8.37 && solc-select use 0.8.37
+
+WORKDIR /src

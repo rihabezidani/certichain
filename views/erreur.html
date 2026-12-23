@@ -1,6 +1,6 @@
-{# erreur.html : page affichée quand Redis ne répond pas (voir redis_indisponible() dans app.py) #}
+{# erreur.html : page affichée quand Redis ou la blockchain ne répond pas, ou quand le contrat refuse #}
 {% extends "base.html" %}                 {# reprend la mise en page commune #}
 {% block contenu %}                       {# début du contenu propre à cette page #}
-<h2>Base de données indisponible</h2>     {# titre du message d'erreur #}
-<p>Redis ne répond pas. Vérifiez que le service redis est démarré.</p>  {# explication pour l'utilisateur #}
+<h2>{{ titre }}</h2>                      {# titre et message choisis par le contrôleur #}
+<p>{{ message }}</p>
 {% endblock %}                            {# fin du contenu de la page #}

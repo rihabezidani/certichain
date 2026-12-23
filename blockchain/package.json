@@ -1,0 +1,15 @@
+{
+  "name": "certichain-blockchain",
+  "version": "4.0.0",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@nomicfoundation/hardhat-ethers": "4.2.3",
+    "@nomicfoundation/hardhat-ethers-chai-matchers": "3.0.14",
+    "@nomicfoundation/hardhat-mocha": "4.0.2",
+    "chai": "6.3.0",
+    "ethers": "6.18.0",
+    "hardhat": "3.25.0",
+    "mocha": "12.0.3"
+  }
+}

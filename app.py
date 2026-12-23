@@ -22,6 +22,16 @@ def infos():
     return {"version": os.getenv("APP_VERSION", "dev"), "machine": socket.gethostname()}
 
 
+# --- TP 6 : la carte d'identité du déploiement (version, commit, digest de l'image) ---
+@app.get("/version")
+def version():
+    return {
+        "version": os.getenv("CERTICHAIN_VERSION", "dev"),    # donnée par compose.yaml ou k8s/web.yaml
+        "commit": os.getenv("APP_VERSION", "dev"),            # écrite dans l'image par le pipeline
+        "digest": os.getenv("IMAGE_DIGEST", "inconnu"),       # donné par k8s/web.yaml
+    }
+
+
 # --- Bonus : en-têtes de sécurité envoyés avec chaque réponse (signalés par ZAP) ---
 @app.after_request
 def entetes_securite(reponse):

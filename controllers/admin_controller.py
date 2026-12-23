@@ -6,6 +6,7 @@ from functools import wraps
 from flask import Blueprint, redirect, render_template, request, session, url_for
 
 from extensions import limiter
+from models import blockchain
 from models.attestation import Attestation
 
 admin_bp = Blueprint("admin", __name__, url_prefix="/admin")   # toutes les adresses commencent par /admin
@@ -47,6 +48,15 @@ def tableau():
 def supprimer(identifiant):
     Attestation.supprimer(identifiant)
     return redirect(url_for("admin.tableau"))
+
+
+@admin_bp.route("/revoquer/<identifiant>", methods=["POST"])   # TP 6 : POST + jeton CSRF, comme Supprimer
+@connexion_requise
+def revoquer(identifiant):
+    attestation = Attestation.trouver(identifiant)
+    if attestation:
+        blockchain.revoquer(attestation.empreinte())            # la fiche reste dans Redis, le contrat la marque révoquée
+    return redirect(url_for("attestation.verifier", identifiant=identifiant))
 
 
 @admin_bp.route("/deconnexion")

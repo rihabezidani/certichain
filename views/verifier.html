@@ -2,14 +2,21 @@
 {% extends "base.html" %}                 {# reprend la mise en page commune #}
 {% block contenu %}
 <h2>Vérification de {{ identifiant }}</h2>
-{% if attestation %}                      {# l'attestation existe dans Redis #}
-<p><strong>✅ Attestation trouvée</strong></p>
+{% if attestation %}                      {# l'attestation existe dans Redis : on affiche l'avis de la blockchain #}
+{% if resultat == "authentique" %}
+<p><strong>✅ Attestation authentique</strong> : son empreinte est inscrite sur la blockchain.</p>
+{% elif resultat == "revoquee" %}
+<p><strong>🚫 Attestation révoquée</strong> : l'école l'a annulée.</p>
+{% else %}
+<p><strong>⚠️ Attestation falsifiée</strong> : ces informations ne correspondent à aucune empreinte inscrite par l'école.</p>
+{% endif %}
 <table>
   <tr><th>Apprenant</th><td>{{ attestation.nom }}</td></tr>
   <tr><th>Formation</th><td>{{ attestation.formation }}</td></tr>
   <tr><th>Date de fin</th><td>{{ attestation.date_fin }}</td></tr>
   <tr><th>Mention</th><td>{{ attestation.mention }}</td></tr>
   <tr><th>Émise le</th><td>{{ attestation.emise_le }}</td></tr>
+  <tr><th>Inscrite sur la blockchain le</th><td>{{ date_blockchain or "jamais" }}</td></tr>   {# TP 6 : la date donnée par le contrat #}
 </table>
 {% else %}                                {# aucun enregistrement avec cet identifiant #}
 <p><strong>❌ Attestation inconnue</strong> : aucun document émis par CertiChain ne porte cet identifiant.</p>
