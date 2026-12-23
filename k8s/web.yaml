@@ -18,16 +18,23 @@ spec:
       automountServiceAccountToken: false   # TP 4 : l'application n'a pas besoin de parler à Kubernetes
       containers:
         - name: web
-          image: certichain-web:v3.1        # TP 5 : la version avec /metrics (TP 4 : v3.0)
-          imagePullPolicy: IfNotPresent     # utiliser l'image locale
+          # TP 6 : l'image exacte publiée par le pipeline, désignée par son digest et plus par une étiquette
+          image: rihabezidani/certichain-web@sha256:00896ae749ce13d774e316e2d4b57f05112872d4cc3006c1190adcd1796e4b4d
+          imagePullPolicy: IfNotPresent     # la télécharger depuis Docker Hub si elle est absente
           ports:
             - containerPort: 5000
           env:
             - name: REDIS_HOST
               value: redis           # le nom du Service Redis
+            - name: BLOCKCHAIN_URL
+              value: http://hardhat:8545    # TP 6 : le nom du Service Hardhat
+            - name: CERTICHAIN_VERSION
+              value: v4.0            # TP 6 : affichée par /version
+            - name: IMAGE_DIGEST     # TP 6 : le même digest que sur la ligne image
+              value: sha256:00896ae749ce13d774e316e2d4b57f05112872d4cc3006c1190adcd1796e4b4d
             - name: HOME
               value: /tmp            # TP 4 : Gunicorn range ses fichiers dans /tmp
-          envFrom:                   # TP 4 : SECRET_KEY et ADMIN_PASSWORD viennent du Secret
+          envFrom:                   # SECRET_KEY, ADMIN_PASSWORD, CONTRAT_ADRESSE et ECOLE_CLE_PRIVEE viennent du Secret
             - secretRef:
                 name: certichain-secrets
           securityContext:           # TP 4 : le conteneur sans droits inutiles

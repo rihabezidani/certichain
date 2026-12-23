@@ -251,3 +251,36 @@ pip-audit et Trivy ne pouvaient pas la voir : ils analysent les bibliothèques e
 - Tableau de bord Grafana « CertiChain » : attestations émises, vérifications par résultat, Pods web prêts, redémarrages de Pods.
 - Alerte `VerificationsInconnuesEnRafale` : plus de 20 vérifications inconnues en 5 minutes, pendant 1 minute.
   Testée avec une rafale de 30 fausses vérifications : Pending, puis Firing (valeur environ 31).
+
+## TP 6 (v4.0) : attestations infalsifiables avec une blockchain
+
+### La faille du contrat vulnérable (partie 5)
+| Élément | Avant correction | Après correction |
+|---|---|---|
+| `emettre` dans `RegistreVulnerable.sol` | Ouverte à tous les comptes | Réservée au propriétaire (l'école) |
+| Test d'attaque (un pirate émet une fausse attestation) | Réussit | Échoue : `PasLeProprietaire` |
+| Slither, détecteurs par défaut | 0 alerte | 0 alerte |
+| Slither, tableau `vars-and-auth`, ligne `emettre` | `[]` : aucun contrôle | `msg.sender != proprietaire` |
+
+Les détecteurs de Slither ne savent pas qui a le droit d'émettre : c'est une règle métier.
+Le tableau des droits (`--print vars-and-auth`) rend l'oubli visible, et le test d'attaque le prouve.
+Rapports : `rapports/slither-avant.txt` et `rapports/slither-apres.txt`.
+
+### La démonstration de fraude (partie 8)
+| Action | Résultat sur la page de vérification |
+|---|---|
+| Attestation émise avec la mention « Assez bien » | Authentique |
+| Mention changée en « Très bien » dans Redis | Falsifiée |
+| Attestation annulée par l'école | Révoquée |
+
+### Ce qui a changé dans l'application
+- L'empreinte est recalculée à chaque vérification. Elle n'est jamais lue dans Redis.
+- `/emettre` demande une connexion administrateur : sinon, un inconnu ferait signer l'école à sa place.
+- Blockchain éteinte ou contrat absent : la page répond 503. Elle ne dit jamais « falsifiée » par erreur.
+- La clé privée de l'école est dans `.env` et dans le Secret Kubernetes, jamais dans le code.
+- L'image déployée est désignée par son digest, visible sur `/version`.
+
+### Limites
+- Le nœud Hardhat garde tout en mémoire : s'il redémarre, le registre est vide.
+- Un seul nœud, tenu par l'école, n'apporte pas la garantie d'une vraie blockchain partagée.
+- La date `emise_le` rangée dans Redis n'est pas dans l'empreinte : la page affiche aussi la date du contrat.
