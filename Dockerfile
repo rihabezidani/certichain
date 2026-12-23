@@ -21,6 +21,7 @@ COPY app.py .
 COPY models/ models/
 COPY controllers/ controllers/
 COPY extensions.py .
+COPY empreinte.py .
 
 # 7. Copier les Vues (les pages HTML)
 COPY views/ views/

@@ -8,3 +8,4 @@ gunicorn==27.0.1       # serveur web de production
 Flask-WTF==1.3.0       # protection CSRF : un jeton secret dans chaque formulaire
 Flask-Limiter==4.1.1   # limite le nombre de requêtes (5 essais de connexion par minute)
 prometheus-client==0.27.0  # TP 5 : publie les compteurs sur /metrics pour Prometheus
+web3==8.0.0            # TP 6 : parler au contrat RegistreAttestations

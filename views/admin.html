@@ -11,6 +11,10 @@
     <td>{{ a.nom }}</td>                                               {# faille 1 : plus de filtre safe, Jinja échappe le texte #}
     <td>{{ a.formation }}</td>
     <td>
+      <form method="post" action="{{ url_for('admin.revoquer', identifiant=a.identifiant) }}">   {# TP 6 : annule l'attestation sur la blockchain #}
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">                      {# jeton anti-CSRF #}
+        <button type="submit">Révoquer</button>
+      </form>
       <form method="post" action="{{ url_for('admin.supprimer', identifiant=a.identifiant) }}">  {# faille 2 : un formulaire POST #}
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">                      {# faille 6 : jeton anti-CSRF #}
         <button type="submit">Supprimer</button>

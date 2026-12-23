@@ -5,3 +5,7 @@
 __pycache__
 # Environnement virtuel Python local
 .venv
+# Secrets : jamais dans une image
+.env
+# TP 6 : la blockchain a sa propre image
+blockchain
