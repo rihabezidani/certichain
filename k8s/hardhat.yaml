@@ -1,0 +1,90 @@
+# hardhat.yaml : le nœud blockchain de test dans Kubernetes (TP 6)
+
+# --- 1. Le Deployment : garde 1 nœud en vie ---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hardhat
+spec:
+  replicas: 1                        # une seule blockchain (2 Pods = 2 registres différents)
+  strategy:
+    type: Recreate                   # arrêter l'ancien nœud avant d'en créer un nouveau
+  selector:
+    matchLabels:
+      app: hardhat
+  template:
+    metadata:
+      labels:
+        app: hardhat                 # étiquette utilisée par le Service et la NetworkPolicy
+    spec:
+      automountServiceAccountToken: false   # le nœud n'a pas besoin de parler à Kubernetes
+      containers:
+        - name: hardhat
+          image: certichain-hardhat:v4.0
+          imagePullPolicy: IfNotPresent     # utiliser l'image locale, chargée avec kind load
+          ports:
+            - containerPort: 8545
+          env:
+            - name: HOME
+              value: /tmp            # le seul dossier modifiable
+            - name: XDG_CACHE_HOME
+              value: /home/node/.cache      # le compilateur, déjà rangé dans l'image
+          securityContext:           # le même durcissement qu'au TP 4
+            runAsNonRoot: true
+            runAsUser: 1000          # l'utilisateur node de l'image officielle
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+          readinessProbe:            # « prêt à recevoir des transactions ? »
+            tcpSocket:
+              port: 8545
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}               # un dossier vide, effacé avec le Pod
+---
+# --- 2. Le Service : le nom « hardhat » sur le réseau du cluster ---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hardhat
+spec:
+  selector:
+    app: hardhat
+  ports:
+    - port: 8545
+      targetPort: 8545
+---
+# --- 3. La NetworkPolicy : seuls les Pods web parlent à la blockchain ---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: hardhat-acces-web
+spec:
+  podSelector:
+    matchLabels:
+      app: hardhat
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: web
+      ports:
+        - protocol: TCP
+          port: 8545
