@@ -1,0 +1,15 @@
+Multiple frameworks detected: solc, Solc-json. Using solc (highest priority). Use --compile-force-framework to override.
+'solc --version' running
+'solc blockchain/contracts/RegistreVulnerable.sol --combined-json abi,ast,bin,bin-runtime,srcmap,srcmap-runtime,userdoc,devdoc,hashes --allow-paths .,/src/blockchain/contracts' running
+INFO:Printers:
+Contract RegistreVulnerable
++-------------+-------------------------+--------------------------------+
+| Function    | State variables written | Conditions on msg.sender       |
++-------------+-------------------------+--------------------------------+
+| constructor | ['proprietaire']        | []                             |
+| emettre     | ['registre']            | []                             |
+| revoquer    | ['registre']            | ['msg.sender != proprietaire'] |
+| verifier    | []                      | []                             |
++-------------+-------------------------+--------------------------------+
+
+INFO:Slither:blockchain/contracts/RegistreVulnerable.sol analyzed (1 contracts)
