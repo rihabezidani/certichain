@@ -1,0 +1,24 @@
+# variables.tf : les valeurs qui peuvent changer d'un étudiant à l'autre
+
+variable "region" {
+  description = "Une seule région pour tout le TP"
+  type        = string
+  default     = "us-east-1"
+}
+
+variable "projet" {
+  description = "Préfixe des noms de ressources"
+  type        = string
+  default     = "certichain"
+}
+
+variable "mon_ip" {
+  description = "Votre adresse IP publique, seule autorisée en SSH (format x.x.x.x/32)"
+  type        = string
+
+  # refuse une valeur trop large comme 0.0.0.0/0
+  validation {
+    condition     = can(regex("^[0-9]{1,3}(\\.[0-9]{1,3}){3}/32$", var.mon_ip))
+    error_message = "mon_ip doit être une seule adresse IPv4 suivie de /32, par exemple 203.0.113.10/32."
+  }
+}
