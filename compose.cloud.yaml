@@ -1,0 +1,16 @@
+# compose.cloud.yaml : ajoute un « faux AWS » (LocalStack) à CertiChain
+# Lancement : docker compose -f compose.yaml -f compose.cloud.yaml up -d
+services:
+  localstack:
+    image: localstack/localstack:2026.03.0        # version précise, jamais « latest »
+    ports:
+      - "127.0.0.1:4566:4566"                       # accessible depuis ce PC seulement
+    environment:
+      LOCALSTACK_AUTH_TOKEN: ${LOCALSTACK_AUTH_TOKEN:?Définissez LOCALSTACK_AUTH_TOKEN}
+
+  web:
+    environment:
+      AWS_ENDPOINT_URL: http://localstack:4566      # boto3 envoie tout vers LocalStack
+      AWS_ACCESS_KEY_ID: test                       # clés factices acceptées par LocalStack
+      AWS_SECRET_ACCESS_KEY: test
+      AWS_DEFAULT_REGION: us-east-1
