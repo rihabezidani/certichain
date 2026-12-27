@@ -1,6 +1,8 @@
 # logs.tf : surveiller CertiChain avec CloudWatch
 
 # 1. Le journal de l'application (son nom vient de locals : /certichain/app)
+# Risque accepte (Semgrep) : chiffre par la cle geree par AWS, sans cle KMS payante pour le TP
+# nosemgrep: terraform.aws.security.aws-cloudwatch-log-group-unencrypted.aws-cloudwatch-log-group-unencrypted
 resource "aws_cloudwatch_log_group" "app" {
   name              = local.groupe_logs
   retention_in_days = 30 # au-delà, les lignes sont effacées : ni trop court, ni coûteux

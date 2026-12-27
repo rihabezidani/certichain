@@ -10,9 +10,9 @@ terraform {
 }
 
 provider "aws" {
-  region     = var.region
-  access_key = "test" # clés factices acceptées par LocalStack
-  secret_key = "test"
+  region = var.region
+  # Aucune clé dans le code, même factice : Terraform lit AWS_ACCESS_KEY_ID et
+  # AWS_SECRET_ACCESS_KEY dans les variables d'environnement (valeur « test » pour LocalStack).
 
   skip_credentials_validation = true # ne pas vérifier les clés auprès d'AWS
   skip_metadata_api_check     = true

@@ -15,6 +15,8 @@ resource "aws_internet_gateway" "sortie" {
 }
 
 # 3. Le sous-réseau public : la partie du VPC où vivra la VM
+# Risque accepte (Trivy AWS-0164 et Semgrep) : un site web public a besoin d une adresse publique
+# nosemgrep: terraform.aws.security.aws-subnet-has-public-ip-address.aws-subnet-has-public-ip-address
 resource "aws_subnet" "public" {
   vpc_id            = aws_vpc.principal.id
   cidr_block        = "10.0.1.0/24"
