@@ -1,6 +1,6 @@
-# .github/workflows/image.yml : le pipeline DevSecOps complet de CertiChain (TP 5, puis TP 6 : digest)
+# .github/workflows/image.yml : le pipeline DevSecOps complet de CertiChain (TP 5, TP 6 : digest, TP 7 : iac)
 # Ordre : du moins cher au plus cher. Si une étape échoue, les suivantes ne tournent pas.
-#   1 tests -> 2 securite -> 3 qualite -> 4 image -> 5 dast -> 6 publication (main seulement)
+#   1 tests -> 2 securite -> 3 qualite + 3 bis iac (en parallèle) -> 4 image -> 5 dast -> 6 publication (main seulement)
 # Règle du TP 4 : chaque action est épinglée par son SHA (le commentaire donne la version lisible).
 name: Pipeline DevSecOps
 
@@ -83,9 +83,37 @@ jobs:
           args: >
             -Dsonar.qualitygate.wait=${{ github.ref == 'refs/heads/main' }}
 
+  # ---------------------------------------------------------------- 3 bis. IAC : TERRAFORM + TRIVY (1 min, TP 7)
+  # Contrôle l'infrastructure en code. Tourne en même temps que « qualite ».
+  # Une infrastructure dangereuse bloque la construction et la publication de l'image.
+  iac:
+    needs: securite
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: terraform/aws
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.17.3     # la même version que sur le poste
+      - name: Format du code Terraform (terraform fmt)
+        run: terraform fmt -check -recursive
+      - name: Initialisation, sans état distant (pas besoin de LocalStack ici)
+        run: terraform init -backend=false -input=false
+      - name: Validation de la syntaxe (terraform validate)
+        run: terraform validate
+      - name: Trivy config - bloque si une alerte HIGH ou CRITICAL est trouvée (les trivy:ignore justifiés sont respectés)
+        working-directory: .
+        run: >
+          docker run --rm -v "${{ github.workspace }}:/src"
+          aquasec/trivy:0.76.2 config
+          --severity HIGH,CRITICAL --exit-code 1
+          /src/terraform/aws
+
   # ---------------------------------------------------------------- 4. IMAGE + TRIVY (1 à 2 min)
   image:
-    needs: qualite
+    needs: [qualite, iac]       # TP 7 : attend aussi le contrôle de l'infrastructure
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

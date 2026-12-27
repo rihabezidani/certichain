@@ -23,11 +23,11 @@ resource "aws_iam_role" "vm" {
 
 # 2. Que peut faire ce rôle ? Trois droits précis, rien d'autre
 data "aws_iam_policy_document" "droits_vm" {
-  # Déposer et relire les PDF, seulement dans le dossier attestations/ de NOTRE bucket
+  # TEST PARTIE 8 : politique volontairement trop large, le pipeline doit devenir rouge
   statement {
     sid       = "PdfDansLeBucket"
-    actions   = ["s3:PutObject", "s3:GetObject"]
-    resources = ["arn:aws:s3:::${local.bucket_pdf}/attestations/*"]
+    actions   = ["s3:*"]
+    resources = ["*"]
   }
 
   # Lire les secrets, seulement ceux qui commencent par /certichain/
