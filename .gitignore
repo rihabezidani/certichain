@@ -8,3 +8,7 @@ __pycache__/
 node_modules/
 blockchain/artifacts/
 blockchain/cache/
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars

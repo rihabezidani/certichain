@@ -284,3 +284,40 @@ Rapports : `rapports/slither-avant.txt` et `rapports/slither-apres.txt`.
 - Le nœud Hardhat garde tout en mémoire : s'il redémarre, le registre est vide.
 - Un seul nœud, tenu par l'école, n'apporte pas la garantie d'une vraie blockchain partagée.
 - La date `emise_le` rangée dans Redis n'est pas dans l'empreinte : la page affiche aussi la date du contrat.
+---
+
+## TP 7 : déploiement cloud (AWS, simulé avec LocalStack)
+
+### Ce qui a été mis en place
+
+| Mesure | Où | Preuve |
+|---|---|---|
+| Infrastructure en code, relue et scannée avant chaque `apply` | `terraform/aws/` | `rapports/trivy-iac-*.txt` |
+| SSH limité à une seule adresse (`/32`), refus de `0.0.0.0/0` par une validation | `variables.tf`, `reseau.tf` | Capture de la validation refusée |
+| Moindre privilège : 3 droits précis au lieu de `s3:*` sur `*` | `iam.tf` | Scan Trivy avant : `AWS-0345` ; après : 0 |
+| VM : IMDSv2 obligatoire, disque chiffré, `user_data` sans secret | `ec2.tf`, `user_data.sh` | `describe-instances` : `HttpTokens = required` |
+| Secrets dans SSM Parameter Store (`SecureString`), jamais dans Git | `scripts/secrets-vers-ssm.ps1`, `config_secrets.py` | Mot de passe changé dans SSM seulement : l'application suit |
+| Bucket des PDF privé (4 verrous), chiffré AES256, versionné | `s3.tf` | `get-public-access-block`, `get-bucket-encryption`, `get-bucket-versioning` |
+| Liens de téléchargement signés, valables 5 minutes | `stockage_pdf.py` | Lien ouvert, puis refusé après 5 minutes |
+| Journal (30 jours) et alarme à 3 attestations falsifiées en 5 minutes | `logs.tf` | Alarme passée à `ALARM` |
+| Restauration d'un PDF effacé grâce au versioning | `s3.tf` | Marqueur de suppression retiré, PDF récupéré |
+| Pipeline : job `iac` bloquant avant la construction de l'image | `.github/workflows/image.yml` | Pipeline rouge (`AWS-0345`), puis vert |
+
+### Risques acceptés (par écrit, avec `#trivy:ignore`)
+
+- `AWS-0164` : la VM a une adresse publique, nécessaire pour un site web public.
+- `AWS-0104` : la VM peut sortir vers Internet, pour télécharger Docker et l'image au démarrage.
+- `AWS-0132` : chiffrement AES256 géré par AWS plutôt qu'une clé KMS (coût) ; à revoir en production.
+
+### Limites constatées (LocalStack)
+
+- EC2 simulé : la VM ne démarre pas réellement, le `user_data` n'est pas exécuté.
+- Le profil IAM n'est pas relié à la VM ; il ne l'est que sur le vrai AWS (`localstack = false`).
+- Les politiques IAM ne sont pas appliquées : c'est le scan Trivy qui prouve le moindre privilège.
+- Le filtre du journal ne produit pas de compteur : l'alarme a été testée avec `put-metric-data`.
+- Le Resource Browser ne se connecte pas toujours depuis Chrome : utiliser Microsoft Edge.
+
+### Avant la production
+
+Voir la liste de contrôle de `docs/cloud.md` (section 8) : état Terraform distant et verrouillé, clés KMS,
+notification de l'alarme (SNS), SSM Session Manager à la place de SSH, CloudTrail et alerte de budget.

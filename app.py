@@ -1,3 +1,4 @@
+import config_secrets  # noqa: F401  (charge les secrets SSM avant tout le reste)
 # app.py : le point d'entrée — crée l'application et assemble Modèle, Vue et Contrôleur
 import os
 import socket

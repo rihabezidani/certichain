@@ -17,7 +17,11 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt && pip uninstall -y pip
 
 # 6. Copier le code, rangé en MVC : le point d'entrée, le Modèle, les Contrôleurs
+#    TP 7 : config_secrets.py lit les secrets dans SSM Parameter Store (importé en premier par app.py)
+#    TP 7 : stockage_pdf.py fabrique les PDF et les range dans S3
 COPY app.py .
+COPY config_secrets.py .
+COPY stockage_pdf.py .
 COPY models/ models/
 COPY controllers/ controllers/
 COPY extensions.py .
