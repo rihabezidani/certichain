@@ -55,7 +55,9 @@ jobs:
       - name: Bandit (SAST, Python) - comme au TP 4, + les tests (assert y est normal)
         run: bandit -r . -x ./rapports,./tests
       - name: pip-audit (bibliothèques vulnérables)
-        run: pip-audit -r requirements.txt
+        # TP 7 : CVE-2026-137940 (pillow, installé par reportlab) : aucune version corrigée publiée.
+        # Risque accepté : CertiChain ne dessine que du texte et n'ouvre aucune image reçue. À retirer dès qu'un correctif existe.
+        run: pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
 
   # ---------------------------------------------------------------- 3. QUALITE (1 min)
   qualite:
