@@ -7,6 +7,7 @@ services:
       - "127.0.0.1:4566:4566"                       # accessible depuis ce PC seulement
     environment:
       LOCALSTACK_AUTH_TOKEN: ${LOCALSTACK_AUTH_TOKEN:?Définissez LOCALSTACK_AUTH_TOKEN}
+      EC2_VM_MANAGER: mock                          # VM simulées : rien n'est téléchargé
 
   web:
     environment:

@@ -11,3 +11,4 @@ blockchain/cache/
 .terraform/
 *.tfstate
 *.tfstate.*
+*.tfvars

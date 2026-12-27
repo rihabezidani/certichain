@@ -29,6 +29,23 @@ variable "suffixe" {
   default     = "tp7"
 }
 
+variable "image_web" {
+  description = "Image Docker de CertiChain publiée sur Docker Hub (compte/certichain-web:tag)"
+  type        = string
+
+  # interdit le tag « latest » : on déploie toujours une version précise
+  validation {
+    condition     = !endswith(var.image_web, ":latest") && length(split(":", var.image_web)) == 2
+    error_message = "image_web doit avoir un tag précis, par exemple moncompte/certichain-web:v4.0 (pas latest)."
+  }
+}
+
+variable "localstack" {
+  description = "true = simulation LocalStack (le profil IAM n'est pas accroché à la VM) ; false = vrai AWS"
+  type        = bool
+  default     = true
+}
+
 # Noms calculés une seule fois, réutilisés dans iam.tf, s3.tf et logs.tf
 locals {
   bucket_pdf  = "${var.projet}-pdf-${var.suffixe}"
