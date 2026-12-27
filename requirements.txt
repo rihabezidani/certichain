@@ -10,3 +10,4 @@ Flask-Limiter==4.1.1   # limite le nombre de requêtes (5 essais de connexion pa
 prometheus-client==0.27.0  # TP 5 : publie les compteurs sur /metrics pour Prometheus
 web3==8.0.0            # TP 6 : parler au contrat RegistreAttestations
 boto3==1.45.8
+reportlab==5.2.0

@@ -8,6 +8,7 @@ services:
     environment:
       LOCALSTACK_AUTH_TOKEN: ${LOCALSTACK_AUTH_TOKEN:?Définissez LOCALSTACK_AUTH_TOKEN}
       EC2_VM_MANAGER: mock                          # VM simulées : rien n'est téléchargé
+      S3_SKIP_SIGNATURE_VALIDATION: 0               # vérifie les liens signés et leur expiration, comme AWS
 
   web:
     environment:
@@ -15,3 +16,5 @@ services:
       AWS_ACCESS_KEY_ID: test                       # clés factices acceptées par LocalStack
       AWS_SECRET_ACCESS_KEY: test
       AWS_DEFAULT_REGION: us-east-1
+      BUCKET_PDF: certichain-pdf-tp7                # = local.bucket_pdf (projet-pdf-suffixe)
+      S3_URL_PUBLIQUE: http://localhost:4566        # adresse vue par le navigateur, pour signer les liens
