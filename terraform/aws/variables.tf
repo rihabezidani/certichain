@@ -22,3 +22,16 @@ variable "mon_ip" {
     error_message = "mon_ip doit être une seule adresse IPv4 suivie de /32, par exemple 203.0.113.10/32."
   }
 }
+
+variable "suffixe" {
+  description = "Suffixe unique du bucket S3 (par exemple vos initiales) : un nom de bucket est unique au monde"
+  type        = string
+  default     = "tp7"
+}
+
+# Noms calculés une seule fois, réutilisés dans iam.tf, s3.tf et logs.tf
+locals {
+  bucket_pdf  = "${var.projet}-pdf-${var.suffixe}"
+  groupe_logs = "/${var.projet}/app"
+  chemin_ssm  = "/${var.projet}/"
+}

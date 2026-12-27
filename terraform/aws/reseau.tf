@@ -16,9 +16,10 @@ resource "aws_internet_gateway" "sortie" {
 
 # 3. Le sous-réseau public : la partie du VPC où vivra la VM
 resource "aws_subnet" "public" {
-  vpc_id                  = aws_vpc.principal.id
-  cidr_block              = "10.0.1.0/24"
-  availability_zone       = "${var.region}a"
+  vpc_id            = aws_vpc.principal.id
+  cidr_block        = "10.0.1.0/24"
+  availability_zone = "${var.region}a"
+  #trivy:ignore:AWS-0164 risque accepte : un site web public a besoin d une adresse publique
   map_public_ip_on_launch = true # la VM reçoit une adresse publique
   tags                    = { Name = "${var.projet}-public" }
 }
@@ -68,6 +69,7 @@ resource "aws_security_group" "web" {
     from_port   = 0
     to_port     = 0
     protocol    = "-1"
+    #trivy:ignore:AWS-0104 risque accepte : la VM telecharge Docker et l image au demarrage
     cidr_blocks = ["0.0.0.0/0"]
   }
 

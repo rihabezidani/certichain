@@ -1,0 +1,103 @@
+
+Report Summary
+
+┌───────────┬───────────┬───────────────────┐
+│  Target   │   Type    │ Misconfigurations │
+├───────────┼───────────┼───────────────────┤
+│ .         │ terraform │         0         │
+├───────────┼───────────┼───────────────────┤
+│ iam.tf    │ terraform │         2         │
+├───────────┼───────────┼───────────────────┤
+│ reseau.tf │ terraform │         2         │
+└───────────┴───────────┴───────────────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
+
+iam.tf (terraform)
+==================
+Tests: 2 (SUCCESSES: 0, FAILURES: 2)
+Failures: 2 (HIGH: 2, CRITICAL: 0)
+
+AWS-0345 (HIGH): IAM policy allows 's3:*' action
+════════════════════════════════════════
+Ensure that the creation of the unrestricted S3 IAM policies is disallowed.
+
+See https://avd.aquasec.com/misconfig/aws-0345
+────────────────────────────────────────
+ iam.tf:19-25
+────────────────────────────────────────
+  19 ┌ data "aws_iam_policy_document" "droits_vm" {
+  20 │   statement {
+  21 │     sid       = "ToutS3Partout"
+  22 │     actions   = ["s3:*"]
+  23 │     resources = ["*"]
+  24 │   }
+  25 └ }
+────────────────────────────────────────
+
+
+AWS-0345 (HIGH): IAM role uses a policy that allows 's3:*' action
+════════════════════════════════════════
+Ensure that the creation of the unrestricted S3 IAM policies is disallowed.
+
+See https://avd.aquasec.com/misconfig/aws-0345
+────────────────────────────────────────
+ iam.tf:19-25
+────────────────────────────────────────
+  19 ┌ data "aws_iam_policy_document" "droits_vm" {
+  20 │   statement {
+  21 │     sid       = "ToutS3Partout"
+  22 │     actions   = ["s3:*"]
+  23 │     resources = ["*"]
+  24 │   }
+  25 └ }
+────────────────────────────────────────
+
+
+
+reseau.tf (terraform)
+=====================
+Tests: 2 (SUCCESSES: 0, FAILURES: 2)
+Failures: 2 (HIGH: 1, CRITICAL: 1)
+
+AWS-0104 (CRITICAL): Security group rule allows unrestricted egress to any IP address.
+════════════════════════════════════════
+Opening up ports to connect out to the public internet is generally to be avoided. You should restrict access to IP addresses or ranges that are explicitly required where possible.
+
+
+See https://avd.aquasec.com/misconfig/aws-0104
+────────────────────────────────────────
+ reseau.tf:71
+   via reseau.tf:66-72 (egress)
+    via reseau.tf:45-75 (aws_security_group.web)
+────────────────────────────────────────
+  45   resource "aws_security_group" "web" {
+  ..   
+  71 [     cidr_blocks = ["0.0.0.0/0"]
+  ..   
+  75   }
+────────────────────────────────────────
+
+
+AWS-0164 (HIGH): Subnet associates public IP address.
+════════════════════════════════════════
+You should limit the provision of public IP addresses for resources. Resources should not be exposed on the public internet, but should have access limited to consumers required for the function of your application.
+
+
+See https://avd.aquasec.com/misconfig/aws-0164
+────────────────────────────────────────
+ reseau.tf:22
+   via reseau.tf:18-24 (aws_subnet.public)
+────────────────────────────────────────
+  18   resource "aws_subnet" "public" {
+  19     vpc_id                  = aws_vpc.principal.id
+  20     cidr_block              = "10.0.1.0/24"
+  21     availability_zone       = "${var.region}a"
+  22 [   map_public_ip_on_launch = true # la VM reçoit une adresse publique
+  23     tags                    = { Name = "${var.projet}-public" }
+  24   }
+────────────────────────────────────────
+
+
